@@ -419,7 +419,7 @@ export interface ContainerCreateOptions {
 }
 
 export interface AppEvent {
-  type: 'progress' | 'log' | 'exec' | 'execExit' | 'notice' | 'ai' | 'aiTool' | 'aiUsage' | 'dockerEvent'
+  type: 'progress' | 'log' | 'exec' | 'execExit' | 'notice' | 'ai' | 'aiTool' | 'aiUsage' | 'dockerEvent' | 'updateAvailable'
   jobId: string
   data: string
   done?: boolean
@@ -530,13 +530,22 @@ export interface AutoBackupConfig {
   lastRunAt: string
 }
 
-/** 自动更新配置。repo 支持 owner/repo 或完整的 GitHub releases API URL */
+/** 自动更新配置。repo 固定为开源仓库，仍兼容 owner/repo 或 GitHub Releases URL */
 export interface UpdateConfig {
   enabled: boolean
   repo: string
   checkOnStartup: boolean
   lastCheckAt: string
   lastVersion: string
+  /** 最近一次自动检查结果，供设置页直接展示，无需再次人工触发 */
+  lastResult: UpdateInfo | null
+}
+
+/** 首次启动 GitHub Star 校验状态 */
+export interface StarGateConfig {
+  verified: boolean
+  username: string
+  verifiedAt: string
 }
 
 /** 更新检查结果 */
@@ -741,10 +750,14 @@ export interface Api {
   saveAutoBackupConfig(config: AutoBackupConfig): Promise<Result<AutoBackupConfig>>
   runAutoBackupNow(): Promise<Result<BackupInfo | null>>
 
-  /** 自动更新 */
+  /** 自动更新（系统自动检查，GitHub Releases 校验） */
   getUpdateConfig(): Promise<Result<UpdateConfig>>
   saveUpdateConfig(config: UpdateConfig): Promise<Result<UpdateConfig>>
   checkUpdate(): Promise<Result<UpdateInfo>>
+
+  /** 首次启动 GitHub Star 校验 */
+  getStarGateStatus(): Promise<Result<StarGateConfig>>
+  verifyGithubStar(username: string): Promise<Result<StarGateConfig>>
 
   /** 定时任务调度 */
   listTasks(): Promise<Result<ScheduledTask[]>>

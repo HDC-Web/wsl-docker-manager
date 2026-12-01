@@ -14,6 +14,8 @@ import type { OperationRecord, Result } from '../shared/types'
 import { aiChat, fetchAiModels, getAiToolPolicy, stopAiChat, stopAiTool, testAiConfig } from './ai'
 import { runTaskNow } from './tasks'
 import { checkForUpdate } from './update'
+import { checkGithubStar } from './github'
+import { GITHUB_REPO_SLUG } from '../shared/github'
 
 interface HandlerOptions {
   action?: string
@@ -404,7 +406,15 @@ export function registerIpc(): void {
   register('getOfflineAssets', () => service.getOfflineAssets())
   register('getUpdateConfig', () => store.getUpdateConfig())
   register('saveUpdateConfig', (config) => store.setUpdateConfig(config as never))
-  register('checkUpdate', () => checkForUpdate(), { action: '检查更新', target: () => 'GitHub Releases' })
+  register('checkUpdate', () => checkForUpdate(), { action: '检查更新', target: () => GITHUB_REPO_SLUG })
+
+  register('getStarGateStatus', () => store.getStarGateStatus())
+  register('verifyGithubStar', async (username) => {
+    const name = String(username ?? '').trim()
+    const starred = await checkGithubStar(name)
+    if (!starred) throw new Error('未检测到你对该仓库的 Star，请确认用户名并点击 Star 后重试')
+    return store.markStarGateVerified(name)
+  })
 
   register('createBackup', (sections, includeSecrets) =>
     store.createBackup(Array.isArray(sections) ? (sections as never[]) : [], includeSecrets !== false), {

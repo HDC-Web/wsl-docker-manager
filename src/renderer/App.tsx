@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { App as AntApp, Button, ConfigProvider, Layout, Menu, Space, Tag, Tooltip, Typography, theme as antdTheme } from 'antd'
+import { App as AntApp, Button, ConfigProvider, Layout, Menu, Space, Spin, Tag, Tooltip, Typography, theme as antdTheme } from 'antd'
 import zhCN from 'antd/locale/zh_CN'
 import enUS from 'antd/locale/en_US'
 import {
@@ -41,6 +41,7 @@ import SettingsPage from './pages/Settings'
 import AiAssistant from './pages/AiAssistant'
 import FloatingAi from './components/FloatingAi'
 import CommandPalette from './components/CommandPalette'
+import StarGate from './components/StarGate'
 import ManualPage from './pages/Manual'
 
 const { Content, Header, Sider } = Layout
@@ -137,6 +138,8 @@ export default function App(): React.JSX.Element {
     }))
   }))
   const [page, setPage] = useState<PageKey>('dashboard')
+  // null = 正在读取门禁状态；false = 未完成 GitHub Star 校验
+  const [gateReady, setGateReady] = useState<boolean | null>(null)
   const [version, setVersion] = useState<string>(t('app.detecting'))
   const [checking, setChecking] = useState(false)
   const [themeMode, setThemeMode] = useState<ThemeMode>('light')
@@ -187,17 +190,26 @@ export default function App(): React.JSX.Element {
   }, [modal, t])
 
   useEffect(() => {
-    void checkConnection(true)
-    void unwrap(window.api.getSettings())
-      .then((settings) => setThemeMode(settings.theme))
-      .catch(() => undefined)
+    // 语言在门禁之前加载，保证首次启动提示也跟随用户语言
     void unwrap(window.api.getLanguage())
       .then((lang) => setLang(lang))
       .catch(() => undefined)
+    void unwrap(window.api.getSettings())
+      .then((settings) => setThemeMode(settings.theme))
+      .catch(() => undefined)
+    void unwrap(window.api.getStarGateStatus())
+      .then((status) => setGateReady(status.verified))
+      .catch(() => setGateReady(false))
   }, [])
+
+  useEffect(() => {
+    if (gateReady !== true) return
+    void checkConnection(true)
+  }, [gateReady])
 
   // docker events：统一解析资源变化并广播给当前页面，避免各页轮询 wsl.exe
   useEffect(() => {
+    if (gateReady !== true) return
     let active = true
     let dispose: (() => void) | undefined
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -250,7 +262,7 @@ export default function App(): React.JSX.Element {
       dispose?.()
       void window.api.stopJob('docker-events')
     }
-  }, [])
+  }, [gateReady])
 
   useEffect(() => {
     const media = window.matchMedia?.('(prefers-color-scheme: dark)')
@@ -340,13 +352,26 @@ export default function App(): React.JSX.Element {
     }
   }
 
+  const providerTheme = {
+    algorithm: resolvedTheme === 'dark' ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
+    token: { colorPrimary: '#1677ff', borderRadius: 6, fontSize: 14 }
+  }
+
+  // 首次启动门禁：校验通过前不渲染任何业务界面
+  if (gateReady !== true) {
+    return (
+      <ConfigProvider locale={lang === 'en' ? enUS : zhCN} theme={providerTheme}>
+        {gateReady === null
+          ? <div className="star-gate"><Spin size="large" /></div>
+          : <StarGate onVerified={() => setGateReady(true)} />}
+      </ConfigProvider>
+    )
+  }
+
   return (
     <ConfigProvider
       locale={lang === 'en' ? enUS : zhCN}
-      theme={{
-        algorithm: resolvedTheme === 'dark' ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
-        token: { colorPrimary: '#1677ff', borderRadius: 6, fontSize: 14 }
-      }}
+      theme={providerTheme}
     >
       <Layout style={{ minHeight: '100vh', background: 'var(--app-layout-bg)' }}>
         <Sider

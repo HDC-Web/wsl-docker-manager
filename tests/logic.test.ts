@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { eventRefreshScopes, shouldRefreshContainers } from '../src/shared/dockerEvents'
 import { shQuote, sshDockerHost, sshIdentityAlias } from '../src/shared/sshIdentity'
 import { compareVersions, pickWindowsAsset } from '../src/main/update'
+import { isGithubReleaseAsset } from '../src/main/github'
+import { isValidGithubUsername } from '../src/shared/github'
 import type { DockerConnection } from '../src/shared/types'
 
 const connection: DockerConnection = {
@@ -62,5 +64,24 @@ describe('更新检查', () => {
       { name: 'WSL Docker Manager Setup 1.0.0.exe', browser_download_url: 'https://x/setup.exe' }
     ])
     expect(url).toBe('https://x/setup.exe')
+  })
+
+  it('仅接受官方仓库的 GitHub Releases 下载链接', () => {
+    const good = 'https://github.com/HDC-Web/wsl-docker-manager/releases/download/v1.0.0/app.exe'
+    expect(isGithubReleaseAsset(good)).toBe(true)
+    expect(isGithubReleaseAsset(good.toUpperCase().replace('HTTPS', 'http'))).toBe(false)
+    expect(isGithubReleaseAsset('https://github.com/other/repo/releases/download/v1/app.exe')).toBe(false)
+    expect(isGithubReleaseAsset('https://cdn.example.com/app.exe')).toBe(false)
+  })
+})
+
+describe('GitHub Star 校验', () => {
+  it('用户名格式符合 GitHub 规则', () => {
+    expect(isValidGithubUsername('HDC-Web')).toBe(true)
+    expect(isValidGithubUsername('dev-user-1')).toBe(true)
+    expect(isValidGithubUsername('-bad')).toBe(false)
+    expect(isValidGithubUsername('bad-')).toBe(false)
+    expect(isValidGithubUsername('bad--name')).toBe(false)
+    expect(isValidGithubUsername('a'.repeat(40))).toBe(false)
   })
 })

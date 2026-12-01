@@ -49,6 +49,7 @@ import type {
 } from '../../shared/types'
 import { errorMessage, newJobId, unwrap } from '../lib'
 import { setLang, tr } from '../i18n'
+import { GITHUB_RELEASES_URL, GITHUB_REPO_SLUG } from '../../shared/github'
 import ContextsTab from '../components/ContextsTab'
 
 const { Text, Paragraph } = Typography
@@ -128,8 +129,6 @@ export default function SettingsPage({ onConnectionChanged, onThemeChanged }: Se
   const [autoBackupSaving, setAutoBackupSaving] = useState(false)
   const [updateConfig, setUpdateConfig] = useState<UpdateConfig | null>(null)
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null)
-  const [updateBusy, setUpdateBusy] = useState(false)
-  const [updateSaving, setUpdateSaving] = useState(false)
 
   const loadBackups = useCallback(async (): Promise<void> => {
     try {
@@ -143,7 +142,10 @@ export default function SettingsPage({ onConnectionChanged, onThemeChanged }: Se
     void unwrap(window.api.getOfflineAssets()).then(setOfflineAssets).catch(() => undefined)
     void loadBackups()
     void unwrap(window.api.getAutoBackupConfig()).then(setAutoBackup).catch(() => undefined)
-    void unwrap(window.api.getUpdateConfig()).then(setUpdateConfig).catch(() => undefined)
+    void unwrap(window.api.getUpdateConfig()).then((config) => {
+      setUpdateConfig(config)
+      setUpdateInfo(config.lastResult)
+    }).catch(() => undefined)
   }, [loadBackups])
 
   const saveAutoBackup = async (next: AutoBackupConfig): Promise<void> => {
@@ -160,19 +162,16 @@ export default function SettingsPage({ onConnectionChanged, onThemeChanged }: Se
     }
   }
 
-  const checkUpdate = async (): Promise<void> => {
-    setUpdateBusy(true)
-    setUpdateInfo(null)
+  // 自动检查结果由主进程推送：启动后与每 6 小时各检查一次，无需人工校验
+  useEffect(() => window.api.onEvent((event) => {
+    if (event.type !== 'updateAvailable') return
     try {
-      const info = await unwrap(window.api.checkUpdate())
-      setUpdateInfo(info)
-      if (!info.available) message.success(tr('已是最新版本'))
-    } catch (error) {
-      message.error(errorMessage(error))
-    } finally {
-      setUpdateBusy(false)
+      setUpdateInfo(JSON.parse(event.data) as UpdateInfo)
+      void unwrap(window.api.getUpdateConfig()).then((config) => setUpdateConfig(config)).catch(() => undefined)
+    } catch {
+      // 忽略格式异常的推送，等待下一次自动检查
     }
-  }
+  }), [])
 
   const refreshInterval = Form.useWatch('refreshInterval', form)
   const mode = Form.useWatch('mode', form)
@@ -847,46 +846,19 @@ export default function SettingsPage({ onConnectionChanged, onThemeChanged }: Se
           <Alert
             type="info"
             showIcon
-            message={tr('GitHub Releases 更新检查')}
-            description={tr('填写仓库（owner/repo）后，可手动检查或启动时静默检查；发现新版本时显示下载入口。检查仅读取公开 Release 信息，不会自动安装。')}
+            message={tr('GitHub Releases 自动更新')}
+            description={tr('更新源已固定为本项目 GitHub Releases。系统会在启动后和运行期间自动检查，并校验下载地址来自官方仓库；不会自动安装或覆盖当前版本。')}
           />
           <Card size="small" title={tr('更新设置')}>
             <Space direction="vertical" size={12} style={{ width: '100%' }}>
               <Space wrap>
-                <Switch checked={updateConfig?.enabled ?? false} onChange={(enabled) => setUpdateConfig((current) => ({
-                  enabled, repo: current?.repo ?? '', checkOnStartup: current?.checkOnStartup ?? true,
-                  lastCheckAt: current?.lastCheckAt ?? '', lastVersion: current?.lastVersion ?? ''
-                }))} />
-                <Text>{tr('启用更新检查')}</Text>
-                <Switch checked={updateConfig?.checkOnStartup ?? true} onChange={(checkOnStartup) => setUpdateConfig((current) => ({
-                  enabled: current?.enabled ?? false, repo: current?.repo ?? '', checkOnStartup,
-                  lastCheckAt: current?.lastCheckAt ?? '', lastVersion: current?.lastVersion ?? ''
-                }))} />
-                <Text>{tr('启动时检查')}</Text>
+                <Tag color="processing">{tr('系统自动检查')}</Tag>
+                <Text>{tr('更新源：')}</Text>
+                <Text code copyable>{GITHUB_REPO_SLUG}</Text>
               </Space>
-              <Space.Compact style={{ width: '100%' }}>
-                <Input
-                  value={updateConfig?.repo ?? ''}
-                  placeholder={tr('例如 owner/repo 或 GitHub Releases API 地址')}
-                  onChange={(event) => setUpdateConfig((current) => ({
-                    enabled: current?.enabled ?? false, repo: event.target.value, checkOnStartup: current?.checkOnStartup ?? true,
-                    lastCheckAt: current?.lastCheckAt ?? '', lastVersion: current?.lastVersion ?? ''
-                  }))}
-                />
-                <Button loading={updateSaving} onClick={() => void (async () => {
-                  if (!updateConfig) return
-                  setUpdateSaving(true)
-                  try {
-                    setUpdateConfig(await unwrap(window.api.saveUpdateConfig(updateConfig)))
-                    message.success(tr('更新设置已保存'))
-                  } catch (error) {
-                    message.error(errorMessage(error))
-                  } finally {
-                    setUpdateSaving(false)
-                  }
-                })()}>{tr('保存')}</Button>
-                <Button type="primary" loading={updateBusy} onClick={() => void checkUpdate()}>{tr('立即检查')}</Button>
-              </Space.Compact>
+              <Button icon={<DownloadOutlined />} onClick={() => void unwrap(window.api.openExternal(GITHUB_RELEASES_URL)).catch((error) => message.error(errorMessage(error)))}>
+                {tr('打开 Releases 页面')}
+              </Button>
               {updateConfig?.lastCheckAt && (
                 <Text type="secondary" style={{ fontSize: 12 }}>
                   {tr('上次检查：')}{new Date(updateConfig.lastCheckAt).toLocaleString()} · {tr('最新版本：')}{updateConfig.lastVersion || '-'}

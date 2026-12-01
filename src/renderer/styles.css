@@ -1161,3 +1161,22 @@ html[data-theme='dark'] .log-highlight {
 .compose-deploy-options {
   align-items: center;
 }
+
+/* 首次启动 GitHub Star 门禁 */
+.star-gate {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--app-layout-bg);
+  color: var(--app-text);
+}
+
+.star-gate-card {
+  width: 100%;
+  max-width: 620px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+}

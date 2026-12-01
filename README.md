@@ -72,6 +72,11 @@ WSL-Docker-Manager-Setup.exe /S /CONFIG="C:\deploy\config.json"
 
 预置配置会在首次启动时自动导入，原文件被改名为 `wdm-bootstrap.json.applied`。
 
+### 首次启动与自动更新
+
+- 首次启动会显示 GitHub Star 校验页：打开本仓库点击 Star，填写 GitHub 用户名后校验通过即可进入；校验仅查询 GitHub 公开 API，不保存密码或令牌，通过后本机不再提示。
+- 更新源固定为本项目 GitHub Releases。应用启动后和运行期间（每 6 小时）自动检查更新，并校验下载地址来自官方仓库；发现新版本时通过系统通知提示，在「设置 → 自动更新」查看并下载，不会自动安装。
+
 ## 从源码开发
 
 ```bash

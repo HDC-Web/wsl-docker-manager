@@ -1,5 +1,7 @@
 import { app, shell } from 'electron'
 import { store } from './store'
+import { isGithubReleaseAsset } from './github'
+import { GITHUB_REPO_SLUG } from '../shared/github'
 import type { UpdateConfig, UpdateInfo } from '../shared/types'
 
 /** 版本号比较：1.2.10 > 1.2.9；非数字段按字符串比较 */
@@ -21,13 +23,21 @@ export function compareVersions(left: string, right: string): number {
   return 0
 }
 
-function normalizeRepo(repo: string): string {
-  const value = repo.trim().replace(/\.git$/i, '')
-  if (!value) throw new Error('请先填写 GitHub 仓库（owner/repo）')
-  if (/^https?:\/\//i.test(value)) return value.replace(/\/$/, '')
-  const parts = value.split('/').filter(Boolean)
-  if (parts.length !== 2) throw new Error('仓库格式应为 owner/repo，例如 microsoft/vscode')
-  return `https://api.github.com/repos/${parts[0]}/${parts[1]}`
+/** 将 owner/repo、github.com 页面地址或 API 地址统一解析为 API 基址与仓库标识 */
+function normalizeRepo(repo: string): { apiBase: string; slug: string } {
+  const value = String(repo ?? '').trim().replace(/\.git$/i, '') || GITHUB_REPO_SLUG
+  let slug = ''
+  if (/^https?:\/\/api\.github\.com\/repos\//i.test(value)) {
+    slug = value.replace(/^https?:\/\/api\.github\.com\/repos\//i, '').replace(/\/releases.*$/i, '').replace(/\/+$/, '')
+  } else if (/^https?:\/\/(www\.)?github\.com\//i.test(value)) {
+    slug = value.replace(/^https?:\/\/(www\.)?github\.com\//i, '').replace(/\/releases.*$/i, '').replace(/\/+$/, '')
+  } else {
+    slug = value.replace(/\/+$/, '')
+  }
+  const parts = slug.split('/').filter(Boolean)
+  if (parts.length !== 2) throw new Error('仓库格式应为 owner/repo，例如 HDC-Web/wsl-docker-manager')
+  slug = `${parts[0]}/${parts[1]}`
+  return { apiBase: `https://api.github.com/repos/${slug}`, slug }
 }
 
 interface ReleaseAsset {
@@ -56,8 +66,8 @@ export function pickWindowsAsset(assets: ReleaseAsset[]): string {
 /** 检查 GitHub Releases 最新版本；网络失败时返回明确错误供界面展示 */
 export async function checkForUpdate(): Promise<UpdateInfo> {
   const config: UpdateConfig = store.getUpdateConfig()
-  const base = normalizeRepo(config.repo)
-  const url = /\/releases\/latest$/i.test(base) ? base : `${base}/releases/latest`
+  const { apiBase, slug } = normalizeRepo(config.repo)
+  const url = `${apiBase}/releases/latest`
   const response = await fetch(url, {
     headers: {
       Accept: 'application/vnd.github+json',
@@ -70,16 +80,26 @@ export async function checkForUpdate(): Promise<UpdateInfo> {
   const latest = String(release.tag_name ?? '').trim()
   if (!latest) throw new Error('仓库没有可用的 Release 版本')
   const current = app.getVersion()
+  // GitHub 校验：下载地址必须指向目标仓库的 Releases 资产，拒绝第三方镜像
+  const asset = pickWindowsAsset(release.assets ?? [])
+  const downloadUrl = isGithubReleaseAsset(asset, slug) ? asset : ''
+  const pageUrl = String(release.html_url ?? '')
+  const safePageUrl = /^https:\/\/github\.com\//i.test(pageUrl) ? pageUrl : `https://github.com/${slug}/releases`
   const info: UpdateInfo = {
     currentVersion: current,
     latestVersion: latest,
     publishedAt: String(release.published_at ?? ''),
     notes: String(release.body ?? '').slice(0, 4000),
-    downloadUrl: pickWindowsAsset(release.assets ?? []),
-    pageUrl: String(release.html_url ?? ''),
+    downloadUrl,
+    pageUrl: safePageUrl,
     available: compareVersions(latest, current) > 0
   }
-  store.setUpdateConfig({ ...config, lastCheckAt: new Date().toISOString(), lastVersion: latest })
+  store.setUpdateConfig({
+    ...config,
+    lastCheckAt: new Date().toISOString(),
+    lastVersion: latest,
+    lastResult: info
+  })
   return info
 }
 
