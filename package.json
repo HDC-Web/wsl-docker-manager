@@ -39,10 +39,10 @@
     "vitest": "^3.2.7"
   },
   "build": {
-    "appId": "com.workbuddy.wsl-docker-manager",
+    "appId": "com.github.HDC-Web.wsl-docker-manager",
     "productName": "WSL Docker Manager",
     "directories": {
-      "output": "dist-v44"
+      "output": "dist-v45"
     },
     "win": {
       "icon": "resources/icon.png",

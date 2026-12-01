@@ -4,6 +4,7 @@
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-blue.svg)
+[![Release](https://img.shields.io/github/v/release/HDC-Web/wsl-docker-manager)](https://github.com/HDC-Web/wsl-docker-manager/releases)
 
 ## 功能特性
 
@@ -58,10 +59,10 @@
 
 ## 获取与安装
 
-从 [Releases](https://github.com/<your-name>/wsl-docker-manage/releases) 下载：
+从 [Releases](https://github.com/HDC-Web/wsl-docker-manager/releases) 下载：
 
-- `WSL Docker Manager Setup 1.0.0.exe` — NSIS 安装包
-- `WSL Docker Manager 1.0.0.exe` — 便携版，无需安装
+- `WSL.Docker.Manager.Setup.1.0.0.exe` — NSIS 安装包
+- `WSL-Docker-Manager-1.0.0-portable.zip` — 便携版 zip 包，解压即可运行
 
 静默安装（企业部署）：
 
@@ -79,7 +80,7 @@ npm run dev        # 开发模式
 npm run typecheck  # 类型检查
 npm test           # 单元测试
 npm run build      # 编译
-npm run dist       # 打包，产物在 dist-v44/
+npm run dist       # 打包，产物在 dist-v45/
 ```
 
 打包使用 electron-builder；如在国内网络环境遇到二进制下载失败，可设置镜像：
