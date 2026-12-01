@@ -156,6 +156,9 @@ const api: Api = {
   saveUpdateConfig: (config) => invoke('saveUpdateConfig', config),
   checkUpdate: () => invoke('checkUpdate'),
 
+  getStarGateStatus: () => invoke('getStarGateStatus'),
+  verifyGithubStar: (username) => invoke('verifyGithubStar', username),
+
   listTasks: () => invoke('listTasks'),
   saveTask: (task) => invoke('saveTask', task),
   removeTask: (id) => invoke('removeTask', id),

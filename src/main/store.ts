@@ -19,9 +19,11 @@ import type {
   ScheduledTask,
   ScanConfig,
   ScanRecord,
+  StarGateConfig,
   UpdateConfig
 } from '../shared/types'
 import { DEFAULT_AI_MODULE } from '../shared/aiModules'
+import { GITHUB_REPO_SLUG } from '../shared/github'
 
 const defaults: AppSettings = {
   mode: 'wsl',
@@ -77,12 +79,20 @@ const defaultAutoBackup: AutoBackupConfig = {
   lastRunAt: ''
 }
 
+/** 更新源固定为项目 GitHub Releases；默认开启系统自动检查 */
 const defaultUpdateConfig: UpdateConfig = {
-  enabled: false,
-  repo: '',
+  enabled: true,
+  repo: GITHUB_REPO_SLUG,
   checkOnStartup: true,
   lastCheckAt: '',
-  lastVersion: ''
+  lastVersion: '',
+  lastResult: null
+}
+
+const defaultStarGate: StarGateConfig = {
+  verified: false,
+  username: '',
+  verifiedAt: ''
 }
 
 const defaultAiConfig: AiConfig = {
@@ -103,6 +113,7 @@ interface StoreData {
   scanIgnores: string[]
   autoBackup: AutoBackupConfig
   updateConfig: UpdateConfig
+  starGate: StarGateConfig
   aiConfig: AiConfig
   aiSessions: AiChatSession[]
   contexts: DockerContext[]
@@ -152,11 +163,21 @@ function normalizeAutoBackup(raw: Partial<AutoBackupConfig> | undefined): AutoBa
 
 function normalizeUpdateConfig(raw: Partial<UpdateConfig> | undefined): UpdateConfig {
   return {
-    enabled: raw?.enabled === true,
-    repo: String(raw?.repo ?? ''),
-    checkOnStartup: raw?.checkOnStartup !== false,
+    // 自动检查由系统控制，不提供人工校验开关；旧配置自动迁移到 GitHub Releases
+    enabled: true,
+    repo: String(raw?.repo ?? '').trim() || GITHUB_REPO_SLUG,
+    checkOnStartup: true,
     lastCheckAt: String(raw?.lastCheckAt ?? ''),
-    lastVersion: String(raw?.lastVersion ?? '')
+    lastVersion: String(raw?.lastVersion ?? ''),
+    lastResult: raw?.lastResult && typeof raw.lastResult === 'object' ? raw.lastResult : null
+  }
+}
+
+function normalizeStarGate(raw: Partial<StarGateConfig> | undefined): StarGateConfig {
+  return {
+    verified: raw?.verified === true,
+    username: String(raw?.username ?? ''),
+    verifiedAt: String(raw?.verifiedAt ?? '')
   }
 }
 
@@ -264,6 +285,7 @@ function load(): StoreData {
         : [],
       autoBackup: normalizeAutoBackup(parsed.autoBackup),
       updateConfig: normalizeUpdateConfig(parsed.updateConfig),
+      starGate: normalizeStarGate(parsed.starGate),
       aiConfig: normalizeAiConfig(parsed.aiConfig),
       aiSessions: Array.isArray(parsed.aiSessions) ? parsed.aiSessions : [],
       contexts: Array.isArray(parsed.contexts)
@@ -284,6 +306,7 @@ function load(): StoreData {
       scanIgnores: [],
       autoBackup: { ...defaultAutoBackup, sections: [...defaultAutoBackup.sections] },
       updateConfig: { ...defaultUpdateConfig },
+      starGate: { ...defaultStarGate },
       aiConfig: { ...defaultAiConfig },
       aiSessions: [],
       contexts: [],
@@ -372,6 +395,19 @@ export const store = {
     load().updateConfig = normalizeUpdateConfig(config)
     persist()
     return this.getUpdateConfig()
+  },
+
+  getStarGateStatus(): StarGateConfig {
+    return { ...load().starGate }
+  },
+  markStarGateVerified(username: string): StarGateConfig {
+    load().starGate = {
+      verified: true,
+      username: String(username ?? '').trim(),
+      verifiedAt: new Date().toISOString()
+    }
+    persist()
+    return this.getStarGateStatus()
   },
 
   getScanConfig(): ScanConfig {
@@ -535,6 +571,7 @@ export const store = {
     if (parsed.updateConfig && typeof parsed.updateConfig === 'object') {
       data.updateConfig = normalizeUpdateConfig(parsed.updateConfig)
     }
+    // Star 校验属于本机首次启动门禁，不随配置导入被覆盖
     if (parsed.autoBackup && typeof parsed.autoBackup === 'object') {
       data.autoBackup = normalizeAutoBackup(parsed.autoBackup)
     }
