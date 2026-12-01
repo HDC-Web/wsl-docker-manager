@@ -1,0 +1,26 @@
+WSL Docker Manager
+Copyright 2026 The WSL Docker Manager Authors
+
+This product includes software developed by the WSL Docker Manager contributors.
+
+Third-party components (each distributed under its own license):
+  - Electron          - MIT License
+  - React / ReactDOM  - MIT License
+  - Ant Design        - MIT License
+  - @ant-design/icons - MIT License
+  - @xterm/xterm      - MIT License
+  - @xterm/addon-fit  - MIT License
+  - dayjs             - MIT License
+  - react-markdown    - MIT License
+  - remark-gfm        - MIT License
+  - recharts          - MIT License
+  - Vite / electron-vite / vitest - MIT License
+  - TypeScript        - Apache License 2.0
+
+Optional runtime component (not bundled by default):
+  - Trivy (https://github.com/aquasecurity/trivy) - Apache License 2.0.
+    When an offline Trivy binary is placed in resources/offline/, its own
+    LICENSE and NOTICE must be distributed alongside the application.
+
+The Docker Engine, WSL and Windows are trademarks of their respective
+owners. This project is not affiliated with Docker, Inc. or Microsoft.

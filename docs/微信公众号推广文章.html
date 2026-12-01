@@ -1,0 +1,184 @@
+<!-- 公众号标题：把 WSL Docker 装进一个窗口：镜像、容器、漏洞扫描和 AI 助手，全都能点了 -->
+<!-- 摘要：Windows + WSL2 跑 Docker，命令行来回切换太折腾。这款桌面工具把镜像、容器、Compose、镜像制作、本地 Trivy 扫描、WSL 保活、定时任务、多上下文和 AI 助手收进同一个窗口，并支持中英文与深浅主题。 -->
+<!-- 封面建议：浅色/深色界面拼图 + 大字标题“WSL Docker，一窗统管”，右下角放应用图标 resources/icon.png -->
+<!-- 使用方法：打开本文件，全选复制 <section> 内容，粘贴进微信公众号编辑器；文中【配图：…】替换为实际截图。 -->
+
+<section style="font-size:16px;color:#333;line-height:1.8;letter-spacing:.3px;font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;">
+
+  <blockquote style="margin:0 0 24px;padding:14px 16px;background:#f6f8fa;border-left:4px solid #1677ff;color:#555;">
+    如果你在 Windows 上用 WSL2 跑 Docker，这篇文章可能会帮你把终端里那些重复操作，换成鼠标点几下。
+  </blockquote>
+
+  <p style="text-align:center;color:#999;font-size:14px;background:#fafafa;padding:10px;margin:0 0 22px;">【配图：总览监控页截图，展示 CPU/内存/网络 IO 曲线与 WSL 状态】</p>
+
+  <h2 style="font-size:20px;font-weight:700;color:#1a1a1a;margin:32px 0 16px;padding-left:12px;border-left:4px solid #1677ff;">写在前面：命令没错，就是太碎了</h2>
+
+  <p style="margin:0 0 18px;">WSL2 里的 Docker 很好用：启动快、和 Windows 文件系统互通、资源占用也比传统虚拟机友好。</p>
+
+  <p style="margin:0 0 18px;">但每天真用起来，麻烦往往不是“不会敲命令”，而是“命令太散”：</p>
+
+  <ul style="margin:0 0 20px;padding-left:22px;">
+    <li style="margin-bottom:8px;">看镜像要 <code style="background:#f2f4f7;padding:2px 6px;border-radius:4px;font-size:14px;">docker images</code>，看容器要 <code style="background:#f2f4f7;padding:2px 6px;border-radius:4px;font-size:14px;">docker ps -a</code>，看资源还得再补一条 <code style="background:#f2f4f7;padding:2px 6px;border-radius:4px;font-size:14px;">docker stats</code>；</li>
+    <li style="margin-bottom:8px;">删除同 ID 多标签镜像时，得先数清楚 TAG，手一抖就删错；</li>
+    <li style="margin-bottom:8px;">镜像构建的 Dockerfile、build-arg、<code style="background:#f2f4f7;padding:2px 6px;border-radius:4px;font-size:14px;">.dockerignore</code> 散落在聊天记录、shell history 和某个 README 的角落里；</li>
+    <li style="margin-bottom:8px;">想知道镜像有没有 CVE，还得另外装扫描器、拉漏洞库、解析 JSON；</li>
+    <li style="margin-bottom:8px;">电脑重启后第一次打开工具，先盯着 WSL 冷启动的十几秒发呆。</li>
+  </ul>
+
+  <p style="margin:0 0 18px;">于是我们做了 <strong style="color:#1677ff;">WSL Docker Manager 1.0</strong>：一个 Windows 桌面应用，把 Docker 日常操作、镜像制作、漏洞扫描、WSL 保活和 AI 辅助，都收进同一个窗口。</p>
+
+  <h2 style="font-size:20px;font-weight:700;color:#1a1a1a;margin:32px 0 16px;padding-left:12px;border-left:4px solid #1677ff;">一、日常管理：能点按钮，就别反复敲命令</h2>
+
+  <h3 style="font-size:17px;font-weight:700;color:#1677ff;margin:26px 0 12px;">总览：一页看清当前状态</h3>
+
+  <p style="margin:0 0 18px;">打开应用首先是“总览监控”。CPU、内存、网络 IO、块 IO 曲线都在一页里；镜像、容器、数据卷占用来自 <code style="background:#f2f4f7;padding:2px 6px;border-radius:4px;font-size:14px;">docker system df</code>；WSL 发行版的内存和磁盘使用情况也能一起看到。</p>
+
+  <p style="margin:0 0 18px;">顶部显示当前 Docker 引擎版本。连接出问题时点一下“连接检测”就能重新探测，不用自己猜是 WSL 没起来，还是 dockerd 卡住了。</p>
+
+  <h3 style="font-size:17px;font-weight:700;color:#1677ff;margin:26px 0 12px;">镜像：删除、推送都做了防呆</h3>
+
+  <p style="margin:0 0 18px;">镜像页支持搜索仓库、标签和 ID，也能拉取、导入、导出和查看 inspect 详情。几个高频动作专门处理过：</p>
+
+  <ul style="margin:0 0 20px;padding-left:22px;">
+    <li style="margin-bottom:8px;"><strong>精确删除</strong>：普通镜像按 <code style="background:#f2f4f7;padding:2px 6px;border-radius:4px;font-size:14px;">repo:tag</code> 删，避免同 ID 多标签被误删；只有悬空镜像才用 ID 强制删除。</li>
+    <li style="margin-bottom:8px;"><strong>批量删除</strong>：勾选多行统一处理，被容器占用的镜像会自动跳过并说明原因。</li>
+    <li style="margin-bottom:8px;"><strong>手动推送</strong>：每行都有“推送”按钮，优先复用 WSL 里已登录的凭证；没登录时可以在弹窗临时输入账号密码，通过 <code style="background:#f2f4f7;padding:2px 6px;border-radius:4px;font-size:14px;">--password-stdin</code> 登录后推送，凭证不落盘。</li>
+    <li style="margin-bottom:8px;"><strong>实时日志</strong>：拉取和推送都有实时输出，可随时停止任务。</li>
+  </ul>
+
+  <p style="text-align:center;color:#999;font-size:14px;background:#fafafa;padding:10px;margin:0 0 22px;">【配图：镜像管理页截图，标注批量删除与推送入口】</p>
+
+  <h3 style="font-size:17px;font-weight:700;color:#1677ff;margin:26px 0 12px;">容器、网络、卷、Compose</h3>
+
+  <p style="margin:0 0 18px;">容器页支持创建、搜索筛选，以及启动、停止、重启、暂停、继续、删除等批量操作。日志抽屉支持跟随输出，终端直接嵌在界面里，不必再单独开一个窗口。</p>
+
+  <p style="margin:0 0 18px;">端口映射现在是可点击链接，点一下直接用浏览器打开对应服务；容器详情里还加了“文件管理”Tab，可以浏览目录、下载和上传文件，底层走 <code style="background:#f2f4f7;padding:2px 6px;border-radius:4px;font-size:14px;">docker cp</code>，Windows 路径会自动经 <code style="background:#f2f4f7;padding:2px 6px;border-radius:4px;font-size:14px;">wslpath</code> 转换。</p>
+
+  <p style="margin:0 0 18px;">网络页和数据卷页提供列表、详情和删除；Compose 页可以识别本机项目，并执行 <code style="background:#f2f4f7;padding:2px 6px;border-radius:4px;font-size:14px;">UP</code>、<code style="background:#f2f4f7;padding:2px 6px;border-radius:4px;font-size:14px;">DOWN</code>、<code style="background:#f2f4f7;padding:2px 6px;border-radius:4px;font-size:14px;">RESTART</code>、<code style="background:#f2f4f7;padding:2px 6px;border-radius:4px;font-size:14px;">PULL</code>。</p>
+
+  <p style="margin:0 0 18px;">所有这些操作都会写进“操作历史”，包括时间、目标、结果和详情，方便事后回看。</p>
+
+  <h2 style="font-size:20px;font-weight:700;color:#1a1a1a;margin:32px 0 16px;padding-left:12px;border-left:4px solid #1677ff;">二、进阶工作流：把重复劳动沉淀下来</h2>
+
+  <h3 style="font-size:17px;font-weight:700;color:#1677ff;margin:26px 0 12px;">镜像制作，变成“项目”</h3>
+
+  <p style="margin:0 0 18px;">“镜像制作”不是简单把 <code style="background:#f2f4f7;padding:2px 6px;border-radius:4px;font-size:14px;">docker build</code> 包一层。</p>
+
+  <p style="margin:0 0 18px;">你可以把每个镜像维护成一个项目：指定项目目录、目标标签、Dockerfile 或自定义构建脚本，填写 build-arg，并编辑 <code style="background:#f2f4f7;padding:2px 6px;border-radius:4px;font-size:14px;">.dockerignore</code>。</p>
+
+  <p style="margin:0 0 18px;">应用内置 Node、Python、Go、Java、前端静态站点等模板。点击“开始制作”后会打开实时日志抽屉，构建过程、耗时和结果都记在历史里。</p>
+
+  <p style="margin:0 0 18px;">对经常要本地打包镜像的人来说，这相当于把“构建脚本 + 参数 + 记录”固定在一个地方，下次不用再翻聊天记录找命令。</p>
+
+  <p style="text-align:center;color:#999;font-size:14px;background:#fafafa;padding:10px;margin:0 0 22px;">【配图：镜像制作项目编辑页截图】</p>
+
+  <h3 style="font-size:17px;font-weight:700;color:#1677ff;margin:26px 0 12px;">九项实用扩展</h3>
+
+  <p style="margin:0 0 18px;">这轮还补了九个很具体的能力，都是日常会用到的那种：</p>
+
+  <ol style="margin:0 0 20px;padding-left:22px;">
+    <li style="margin-bottom:8px;"><strong>容器文件管理</strong>：目录浏览、下载、上传；</li>
+    <li style="margin-bottom:8px;"><strong>端口映射直达</strong>：端口列点击即开浏览器；</li>
+    <li style="margin-bottom:8px;"><strong>磁盘清理中心</strong>：悬空镜像、停止容器、未用网络、未用卷、构建缓存分类清理；</li>
+    <li style="margin-bottom:8px;"><strong>容器提交为镜像</strong>：弹窗填写 message 和 author，执行 <code style="background:#f2f4f7;padding:2px 6px;border-radius:4px;font-size:14px;">docker commit</code>；</li>
+    <li style="margin-bottom:8px;"><strong>日志过滤与导出</strong>：关键词高亮、限制最近 2000 行防卡死、一键导出文本文件；</li>
+    <li style="margin-bottom:8px;"><strong>健康状态</strong>：列表直接展示容器 Health 状态 Tag；</li>
+    <li style="margin-bottom:8px;"><strong>定时任务</strong>：内置 30 秒调度器，可配清理、扫描、容器操作和系统通知；</li>
+    <li style="margin-bottom:8px;"><strong>多 Docker 上下文</strong>：设置里增删改并启用不同上下文，WSL 与 TCP 模式都能接；</li>
+    <li style="margin-bottom:8px;"><strong>中英文与主题自适应</strong>：中文 / 英文 / 跟随系统，浅色 / 深色 / 跟随系统。英文模式经过多轮打磨，弹窗按钮、模板句、终端提示、空状态等混排残留都已清除。</li>
+  </ol>
+
+  <p style="text-align:center;color:#999;font-size:14px;background:#fafafa;padding:10px;margin:0 0 22px;">【配图：设置页截图，展示语言、主题与多上下文配置】</p>
+
+  <h2 style="font-size:20px;font-weight:700;color:#1a1a1a;margin:32px 0 16px;padding-left:12px;border-left:4px solid #1677ff;">三、本地漏洞扫描 + AI 助手</h2>
+
+  <h3 style="font-size:17px;font-weight:700;color:#1677ff;margin:26px 0 12px;">Trivy 扫描：镜像不上传，结果看得懂</h3>
+
+  <p style="margin:0 0 18px;">“漏洞扫描”页使用本地扫描器 Trivy，镜像内容不会上传到云端。</p>
+
+  <p style="margin:0 0 18px;">页面可以一键把 Trivy 安装到当前 WSL 用户的 <code style="background:#f2f4f7;padding:2px 6px;border-radius:4px;font-size:14px;">~/.local/bin</code>，也允许填写已有可执行文件路径。首次扫描会下载漏洞库，之后复用本地数据。</p>
+
+  <p style="margin:0 0 18px;">扫描结果按 CRITICAL、HIGH、MEDIUM、LOW、UNKNOWN 五级统计，明细表列出 CVE 编号、软件包、当前版本、修复版本和描述。镜像列表里的“扫描”按钮后面就是“结果”按钮，有历史记录时可以直接查看，最多保留 50 条。</p>
+
+  <p style="text-align:center;color:#999;font-size:14px;background:#fafafa;padding:10px;margin:0 0 22px;">【配图：Trivy 扫描结果页截图】</p>
+
+  <h3 style="font-size:17px;font-weight:700;color:#1677ff;margin:26px 0 12px;">AI 助手：就在右下角，懂当前模块</h3>
+
+  <p style="margin:0 0 18px;">右下角的悬浮入口随时可以唤起 AI 助手。它支持多厂家、多模型的 OpenAI 兼容接口，能自动拉取 <code style="background:#f2f4f7;padding:2px 6px;border-radius:4px;font-size:14px;">/models</code> 模型列表，不用手动抄模型名。</p>
+
+  <p style="margin:0 0 18px;">几个设计上的取舍：</p>
+
+  <ul style="margin:0 0 20px;padding-left:22px;">
+    <li style="margin-bottom:8px;"><strong>带模块上下文</strong>：在总览、镜像、容器、扫描、清理、任务等页面唤起时，助手知道你当前在看什么，日志和漏洞结果可以一键交给它分析；</li>
+    <li style="margin-bottom:8px;"><strong>Markdown 输出</strong>：回答支持标题、列表、代码块，内容可复制，并展示 token 用量；</li>
+    <li style="margin-bottom:8px;"><strong>只读命令兜底</strong>：需要验证时，AI 只能调用白名单里的只读 Docker 命令，执行过程可见，也能随时停止；</li>
+    <li style="margin-bottom:8px;"><strong>密钥不落盘明文</strong>：配置保存后返回掩码视图，避免 API Key 出现在界面和日志里。</li>
+  </ul>
+
+  <p style="text-align:center;color:#999;font-size:14px;background:#fafafa;padding:10px;margin:0 0 22px;">【配图：AI 助手对话页截图，展示漏洞分析或日志分析场景】</p>
+
+  <h2 style="font-size:20px;font-weight:700;color:#1a1a1a;margin:32px 0 16px;padding-left:12px;border-left:4px solid #1677ff;">四、WSL 体验：别让冷启动毁掉手感</h2>
+
+  <p style="margin:0 0 18px;">很多 WSL Docker 工具的体验问题，其实不是 Docker 慢，而是 WSL 冷启动慢。</p>
+
+  <p style="margin:0 0 18px;">应用做了三层处理：</p>
+
+  <ol style="margin:0 0 20px;padding-left:22px;">
+    <li style="margin-bottom:8px;"><strong>启动即预热</strong>：主进程一开始就执行 <code style="background:#f2f4f7;padding:2px 6px;border-radius:4px;font-size:14px;">docker info</code>，提前拉起 WSL 和 dockerd；</li>
+    <li style="margin-bottom:8px;"><strong>WSL 保活间隔</strong>：可设置 1 / 5 / 10 / 30 分钟执行一次 <code style="background:#f2f4f7;padding:2px 6px;border-radius:4px;font-size:14px;">docker info</code>；</li>
+    <li style="margin-bottom:8px;"><strong>WSL 常驻会话</strong>：开启后保持一个 WSL 会话直到应用退出；即使手动执行 <code style="background:#f2f4f7;padding:2px 6px;border-radius:4px;font-size:14px;">wsl --shutdown</code>，也会自动重连。</li>
+  </ol>
+
+  <p style="margin:0 0 18px;">再加上开机自启、关闭窗口最小化到托盘、启动时最小化到托盘，Windows 登录后工具就可以安静地在后台保持连接。托盘右键菜单里还能看 Docker / WSL 状态、手动预热、切换保活间隔和常驻会话。</p>
+
+  <p style="margin:0 0 18px;">退出托盘时还会结束整个 WSL 会话进程树，避免留下孤儿 <code style="background:#f2f4f7;padding:2px 6px;border-radius:4px;font-size:14px;">wsl.exe</code>。</p>
+
+  <h2 style="font-size:20px;font-weight:700;color:#1a1a1a;margin:32px 0 16px;padding-left:12px;border-left:4px solid #1677ff;">五、那些“不那么显眼但很重要”的细节</h2>
+
+  <ul style="margin:0 0 20px;padding-left:22px;">
+    <li style="margin-bottom:8px;">列表查询使用高优先级队列，不会被耗时较长的 <code style="background:#f2f4f7;padding:2px 6px;border-radius:4px;font-size:14px;">docker stats</code> 挡住；</li>
+    <li style="margin-bottom:8px;">深色模式下标题、边框和代码块配色完整适配；</li>
+    <li style="margin-bottom:8px;">托盘、提示、按钮在中英文下都会同步切换；</li>
+    <li style="margin-bottom:8px;">所有设置、构建项目和扫描记录统一保存在应用配置目录，不依赖外部数据库；</li>
+    <li style="margin-bottom:8px;">内置 <strong>使用手册</strong>，从安装到 FAQ 共 20 章，支持搜索和打印。</li>
+  </ul>
+
+  <h2 style="font-size:20px;font-weight:700;color:#1a1a1a;margin:32px 0 16px;padding-left:12px;border-left:4px solid #1677ff;">适合谁使用</h2>
+
+  <p style="margin:0 0 18px;">如果你符合下面任意一条，这个工具应该能派上用场：</p>
+
+  <ul style="margin:0 0 20px;padding-left:22px;">
+    <li style="margin-bottom:8px;">在 Windows + WSL2 里长期跑 Docker；</li>
+    <li style="margin-bottom:8px;">不想为几个常用操作反复敲命令；</li>
+    <li style="margin-bottom:8px;">需要管理一批本地镜像，经常删除或推送；</li>
+    <li style="margin-bottom:8px;">想把 Dockerfile、构建参数和记录沉淀成项目；</li>
+    <li style="margin-bottom:8px;">关心镜像漏洞，但不想把镜像传到第三方平台；</li>
+    <li style="margin-bottom:8px;">希望 WSL 一直保持连接，打开工具就能用；</li>
+    <li style="margin-bottom:8px;">想在排查日志和漏洞时，有个懂当前模块的 AI 助手搭把手。</li>
+  </ul>
+
+  <h2 style="font-size:20px;font-weight:700;color:#1a1a1a;margin:32px 0 16px;padding-left:12px;border-left:4px solid #1677ff;">开始使用</h2>
+
+  <p style="margin:0 0 18px;">应用提供两种版本：</p>
+
+  <ul style="margin:0 0 20px;padding-left:22px;">
+    <li style="margin-bottom:8px;"><strong>安装包</strong>：<code style="background:#f2f4f7;padding:2px 6px;border-radius:4px;font-size:14px;">WSL Docker Manager Setup 1.0.0.exe</code>，适合长期使用，可创建桌面快捷方式；</li>
+    <li style="margin-bottom:8px;"><strong>便携版</strong>：<code style="background:#f2f4f7;padding:2px 6px;border-radius:4px;font-size:14px;">WSL Docker Manager 1.0.0.exe</code>，无需安装，双击即可运行。</li>
+  </ul>
+
+  <p style="margin:0 0 18px;">首次启动后，建议先到“设置”确认 WSL 发行版名称，然后开启“WSL 保活间隔”或“WSL 常驻会话”。如果还不知道从哪里下手，左侧导航最下方的“使用手册”已经把每个页面都讲清楚了。</p>
+
+  <p style="margin:0 0 18px;">如果你也在 WSL 里跑 Docker，不妨试试把终端里的那些重复操作，交给这一个窗口来完成。</p>
+
+  <section style="background:#1677ff;color:#ffffff;padding:18px;border-radius:8px;margin:28px 0;text-align:center;line-height:1.9;">
+    <p style="margin:0 0 6px;font-weight:700;font-size:17px;">获取方式</p>
+    <p style="margin:0;">后台回复关键词「Docker」获取安装包下载链接</p>
+    <p style="margin:0;">下载链接：【填写安装包地址】</p>
+    <p style="margin:0;">阅读原文：【填写项目主页或网盘地址】</p>
+  </section>
+
+  <hr style="border:none;border-top:1px solid #eeeeee;margin:32px 0;" />
+
+  <p style="margin:0;color:#999;font-size:13px;text-align:center;">本文由 WSL Docker Manager 项目整理 · 转载请注明出处</p>
+
+</section>
