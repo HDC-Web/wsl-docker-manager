@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { App as AntApp, Badge, Button, Modal, Space, Tooltip } from 'antd'
+import { App as AntApp, Badge, Button, Space, Tooltip } from 'antd'
 import { CloseOutlined, RobotOutlined } from '@ant-design/icons'
 import type { AiAnalysisContext } from '../../shared/types'
 import { errorMessage, unwrap } from '../lib'
@@ -70,40 +70,41 @@ export default function FloatingAi({ onNavigateSettings, currentPage }: Floating
         </button>
       </Tooltip>
 
-      <Modal
-        open={open}
-        footer={null}
-        title={
-          <Space>
-            <RobotOutlined style={{ color: '#1677ff' }} />
-            <span>AI 助手</span>
-          </Space>
-        }
-        closeIcon={<CloseOutlined />}
-        onCancel={() => setOpen(false)}
-        width={720}
-        style={{ top: 32 }}
-        bodyStyle={{ padding: 0 }}
-        destroyOnClose
-      >
-        <div className="floating-ai-body">
-          <AiChatPanel
-            compact
-            pendingContext={context}
-            onContextConsumed={() => setContext(null)}
-            onNavigateSettings={handleNavigateSettings}
-            currentPage={currentPage}
-          />
-        </div>
-        {!hasModel && (
-          <div className="floating-ai-hint">
+      {open && (
+        <div className="floating-ai-panel" role="dialog" aria-label="AI 助手">
+          <div className="floating-ai-panel-header">
             <Space>
-              <span>尚未配置可用模型。</span>
-              <Button size="small" type="link" onClick={handleNavigateSettings}>前往设置</Button>
+              <RobotOutlined style={{ color: '#1677ff' }} />
+              <span>AI 助手</span>
             </Space>
+            <button
+              type="button"
+              className="floating-ai-close"
+              aria-label="关闭 AI 助手"
+              onClick={() => setOpen(false)}
+            >
+              <CloseOutlined />
+            </button>
           </div>
-        )}
-      </Modal>
+          <div className="floating-ai-body">
+            <AiChatPanel
+              compact
+              pendingContext={context}
+              onContextConsumed={() => setContext(null)}
+              onNavigateSettings={handleNavigateSettings}
+              currentPage={currentPage}
+            />
+          </div>
+          {!hasModel && (
+            <div className="floating-ai-hint">
+              <Space>
+                <span>尚未配置可用模型。</span>
+                <Button size="small" type="link" onClick={handleNavigateSettings}>前往设置</Button>
+              </Space>
+            </div>
+          )}
+        </div>
+      )}
     </>
   )
 }

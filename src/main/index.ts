@@ -3,6 +3,8 @@ import { initializeDesktop } from './desktop'
 import { startScheduler, stopScheduler } from './tasks'
 import { checkUpdateOnStartup } from './update'
 import { sendEvent } from './exec'
+import { globalShortcut } from 'electron'
+import { initVoiceHotkey } from './voice'
 import type { UpdateInfo } from '../shared/types'
 
 /** 应用运行期间每 6 小时自动检查一次更新；启动时先检查一次 */
@@ -25,8 +27,12 @@ function runAutoUpdateCheck(): void {
   })
 }
 
-app.on('before-quit', stopScheduler)
+app.on('before-quit', () => {
+  stopScheduler()
+  globalShortcut.unregisterAll()
+})
 startScheduler()
 initializeDesktop()
+initVoiceHotkey()
 setTimeout(runAutoUpdateCheck, 5000)
 setInterval(runAutoUpdateCheck, AUTO_UPDATE_INTERVAL_MS)

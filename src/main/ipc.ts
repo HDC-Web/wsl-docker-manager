@@ -21,6 +21,15 @@ import {
   uploadWslFiles
 } from './wslFiles'
 import { startWslPty, writeWslPty, resizeWslPty, stopWslPty, stopAllWslPty } from './wslPty'
+import {
+  getVoiceHotkey,
+  getVoiceStatus,
+  isVoiceAvailable,
+  isVoiceModelReady,
+  preloadVoiceModel,
+  rebindVoiceHotkey,
+  transcribeVoice
+} from './voice'
 import { aiChat, fetchAiModels, getAiToolPolicy, stopAiChat, stopAiTool, testAiConfig } from './ai'
 import { runTaskNow } from './tasks'
 import { checkForUpdate } from './update'
@@ -420,6 +429,21 @@ export function registerIpc(): void {
   register('stopWslShell', (jobId) => stopWslPty(String(jobId)))
   register('clipboardWriteText', (text) => clipboard.writeText(String(text ?? '')))
   register('clipboardReadText', () => clipboard.readText())
+
+  register('getVoiceStatus', () => ({ available: isVoiceAvailable(), ready: isVoiceModelReady() }))
+  register('preloadVoiceModel', async () => { await preloadVoiceModel() })
+  register('transcribeVoice', async (samples, language) => {
+    const result = await transcribeVoice(
+      Array.isArray(samples) ? (samples as number[]) : [],
+      typeof language === 'string' ? language : 'zh'
+    )
+    // transcribeVoice 自身返回 Result；这里必须解包成纯字符串，
+    // 否则 register() 再包一层会让渲染层 unwrap() 拿到对象，导致 input.trim() 崩溃。
+    if (!result.ok) throw new Error(result.error || '语音识别失败')
+    return result.data
+  })
+  register('getVoiceHotkey', () => getVoiceHotkey())
+  register('saveVoiceHotkey', (accelerator) => rebindVoiceHotkey(String(accelerator ?? '')))
 
   register('getOfflineAssets', () => service.getOfflineAssets())
   register('getUpdateConfig', () => store.getUpdateConfig())

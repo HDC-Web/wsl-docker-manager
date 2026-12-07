@@ -147,6 +147,12 @@ const api: Api = {
   clipboardWriteText: (text) => invoke('clipboardWriteText', text),
   clipboardReadText: () => invoke('clipboardReadText'),
 
+  getVoiceStatus: () => invoke('getVoiceStatus'),
+  preloadVoiceModel: () => invoke('preloadVoiceModel'),
+  transcribeVoice: (samples, language) => invoke('transcribeVoice', samples, language),
+  getVoiceHotkey: () => invoke('getVoiceHotkey'),
+  saveVoiceHotkey: (accelerator) => invoke('saveVoiceHotkey', accelerator),
+
   getOfflineAssets: () => invoke('getOfflineAssets'),
 
   createBackup: (sections, includeSecrets) => invoke('createBackup', sections, includeSecrets),

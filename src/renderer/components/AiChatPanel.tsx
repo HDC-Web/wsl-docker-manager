@@ -19,6 +19,7 @@ import {
 import {
   AlertOutlined,
   BugOutlined,
+  AudioOutlined,
   CheckOutlined,
   CopyOutlined,
   DeleteOutlined,
@@ -45,6 +46,7 @@ import { AI_MODULES, aiModuleForPage } from '../../shared/aiModules'
 import { errorMessage, formatTime, newJobId, unwrap } from '../lib'
 import MarkdownContent from './MarkdownContent'
 import AiToolCard from './AiToolCard'
+import { useVoiceInput } from '../useVoiceInput'
 
 const { Text, Paragraph } = Typography
 const { TextArea } = Input
@@ -148,6 +150,15 @@ export default function AiChatPanel({
   const [policy, setPolicy] = useState<AiToolPolicy | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
+
+  // 离线语音输入：识别结果追加到输入框，仅独立页响应全局快捷键
+  const voice = useVoiceInput({
+    onResult: (text) => {
+      setInput((current) => (current ? `${current} ${text}` : text))
+      window.setTimeout(() => inputRef.current?.focus(), 0)
+    },
+    listenHotkey: !compact
+  })
 
   const currentIdRef = useRef('')
   const sessionTitleRef = useRef('')
@@ -693,6 +704,16 @@ export default function AiChatPanel({
 
   const sessionList = (
     <Card size="small" className="ai-sessions" title="会话列表" loading={loading}>
+      <Button
+        type="primary"
+        size="small"
+        block
+        icon={<PlusOutlined />}
+        className="ai-new-session-btn"
+        onClick={startNew}
+      >
+        新建会话
+      </Button>
       {sessions.length === 0 ? (
         <Empty description="暂无会话" image={Empty.PRESENTED_IMAGE_SIMPLE} />
       ) : (
@@ -817,6 +838,13 @@ export default function AiChatPanel({
               </Tag>
             </div>
           )}
+          {(voice.recording || voice.transcribing || voice.error) && (
+            <div className="ai-voice-status">
+              {voice.recording && <Tag color="red">● 正在录音，点击麦克风结束</Tag>}
+              {voice.transcribing && <Tag color="processing">正在识别语音…</Tag>}
+              {voice.error && <Text type="danger">{voice.error}</Text>}
+            </div>
+          )}
           {modelOptions.length === 0 && !loading && (
             <Alert
               type="warning"
@@ -850,6 +878,25 @@ export default function AiChatPanel({
             <div className="ai-input-toolbar">
               <div className="ai-input-tools-left">
                 {moduleDropdown}
+                {voice.status.available && (
+                  <Tooltip title={
+                    voice.transcribing
+                      ? '正在识别语音…'
+                      : voice.recording
+                        ? `点击停止录音（或再按 ${voice.status.hotkey || '快捷键'}）`
+                        : `语音输入（${voice.status.hotkey || '快捷键'}，离线识别）`
+                  }>
+                    <button
+                      type="button"
+                      className={voice.recording ? 'ai-mini-button ai-voice-button recording' : 'ai-mini-button ai-voice-button'}
+                      aria-label="语音输入"
+                      disabled={voice.transcribing || sending}
+                      onClick={() => void voice.toggle()}
+                    >
+                      <AudioOutlined />
+                    </button>
+                  </Tooltip>
+                )}
                 {moduleTags}
                 {compact && sessions.length > 0 && (
                   <Select
@@ -870,16 +917,18 @@ export default function AiChatPanel({
                     disabled={sending}
                   />
                 )}
-                <Tooltip title="新建会话">
-                  <button
-                    type="button"
-                    className="ai-mini-button"
-                    aria-label="新建会话"
-                    onClick={startNew}
-                  >
-                    <PlusOutlined />
-                  </button>
-                </Tooltip>
+                {compact && (
+                  <Tooltip title="新建会话">
+                    <button
+                      type="button"
+                      className="ai-mini-button"
+                      aria-label="新建会话"
+                      onClick={startNew}
+                    >
+                      <PlusOutlined />
+                    </button>
+                  </Tooltip>
+                )}
                 {onNavigateSettings && (
                   <Tooltip title="模型服务设置">
                     <button

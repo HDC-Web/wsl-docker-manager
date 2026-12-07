@@ -208,6 +208,10 @@ body {
   overflow-y: auto;
 }
 
+.ai-new-session-btn {
+  margin-bottom: 10px;
+}
+
 .ai-session {
   cursor: pointer;
   padding-inline: 8px !important;
@@ -828,6 +832,24 @@ html[data-theme='dark'] .md-inline-code { color: #ff85a8; }
   color: #1677ff;
 }
 
+.ai-voice-button.recording {
+  color: #ff4d4f;
+  background: rgba(255, 77, 79, 0.12);
+}
+
+.ai-voice-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ai-voice-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
 .ai-module-tag {
   margin: 0;
   border-radius: 12px;
@@ -1005,9 +1027,54 @@ html[data-theme='dark'] .md-inline-code { color: #ff85a8; }
   box-shadow: 0 8px 22px rgba(22, 119, 255, 0.5);
 }
 
+/* 悬浮 AI 面板：锚定在右下角按钮左上方，无遮罩、不拦截外部点击 */
+.floating-ai-panel {
+  position: fixed;
+  right: 24px;
+  bottom: 88px;
+  z-index: 1001;
+  width: min(720px, calc(100vw - 48px));
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 112px);
+  overflow: hidden;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+}
+
+.floating-ai-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--app-border);
+  color: var(--app-text);
+}
+
+.floating-ai-close {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--app-text);
+  cursor: pointer;
+}
+
+.floating-ai-close:hover {
+  background: var(--app-code-bg);
+  color: #1677ff;
+}
+
 .floating-ai-body {
-  height: 62vh;
-  min-height: 420px;
+  flex: 1 1 auto;
+  height: min(62vh, calc(100vh - 180px));
+  min-height: 360px;
 }
 
 .floating-ai-hint {
@@ -1032,6 +1099,12 @@ html[data-theme='dark'] .md-inline-code { color: #ff85a8; }
     width: 46px;
     height: 46px;
     font-size: 21px;
+  }
+
+  .floating-ai-panel {
+    right: 16px;
+    bottom: 80px;
+    width: calc(100vw - 32px);
   }
 }
 

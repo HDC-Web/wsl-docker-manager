@@ -82,6 +82,8 @@ export interface AppSettings {
   language: LanguageMode
   /** 当前激活的 Docker 上下文 ID；为空表示使用 mode/distro/tcp 直连设置 */
   activeContextId: string
+  /** 离线语音输入全局快捷键（Electron accelerator），为空表示不启用 */
+  voiceHotkey: string
 }
 
 export interface Result<T = unknown> {
@@ -411,7 +413,7 @@ export interface ContainerCreateOptions {
 }
 
 export interface AppEvent {
-  type: 'progress' | 'log' | 'exec' | 'execExit' | 'notice' | 'ai' | 'aiTool' | 'aiUsage' | 'dockerEvent' | 'updateAvailable' | 'pty'
+  type: 'progress' | 'log' | 'exec' | 'execExit' | 'notice' | 'ai' | 'aiTool' | 'aiUsage' | 'dockerEvent' | 'updateAvailable' | 'pty' | 'voiceHotkey'
   jobId: string
   data: string
   done?: boolean
@@ -737,6 +739,13 @@ export interface Api {
   /** 终端剪贴板（走主进程，避免浏览器 clipboard-read 权限限制） */
   clipboardWriteText(text: string): Promise<Result>
   clipboardReadText(): Promise<Result<string>>
+
+  /** 离线语音输入（Whisper 本地模型，音频不出本机） */
+  getVoiceStatus(): Promise<Result<{ available: boolean; ready: boolean }>>
+  preloadVoiceModel(): Promise<Result>
+  transcribeVoice(samples: number[], language?: string): Promise<Result<string>>
+  getVoiceHotkey(): Promise<Result<string>>
+  saveVoiceHotkey(accelerator: string): Promise<Result<string>>
 
   /** 备份与恢复 */
   createBackup(sections: BackupSection[], includeSecrets: boolean): Promise<Result<BackupInfo>>
