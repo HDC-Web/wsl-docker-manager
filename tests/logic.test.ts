@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { eventRefreshScopes, shouldRefreshContainers } from '../src/shared/dockerEvents'
 import { shQuote, sshDockerHost, sshIdentityAlias } from '../src/shared/sshIdentity'
-import { compareVersions, pickWindowsAsset } from '../src/main/update'
+import { compareVersions, pickWindowsAsset } from '../src/shared/updateLogic'
 import { isGithubReleaseAsset } from '../src/main/github'
 import { isValidGithubUsername } from '../src/shared/github'
 import type { DockerConnection } from '../src/shared/types'

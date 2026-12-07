@@ -120,13 +120,13 @@ interface StoreData {
   tasks: ScheduledTask[]
 }
 
-/** 上下文归一化：兼容旧版本缺少 SSH / fleetEnabled 字段的数据 */
+/** 上下文归一化：兼容旧版本缺少 SSH 字段的数据 */
 function normalizeContext(raw: Partial<DockerContext> | undefined, index: number): DockerContext {
   if (!raw || !raw.id || !raw.name) {
     return {
       id: `context-${index + 1}`, name: '未命名上下文', mode: 'wsl',
       distro: 'Ubuntu-24.04', tcpHost: '127.0.0.1', tcpPort: 2375,
-      sshHost: '', sshPort: 22, sshUser: 'root', privateKeyPath: '', fleetEnabled: false
+      sshHost: '', sshPort: 22, sshUser: 'root', privateKeyPath: ''
     }
   }
   return {
@@ -139,8 +139,7 @@ function normalizeContext(raw: Partial<DockerContext> | undefined, index: number
     sshHost: String(raw.sshHost ?? ''),
     sshPort: Number(raw.sshPort) || 22,
     sshUser: String(raw.sshUser ?? 'root'),
-    privateKeyPath: String(raw.privateKeyPath ?? ''),
-    fleetEnabled: raw.fleetEnabled !== false
+    privateKeyPath: String(raw.privateKeyPath ?? '')
   }
 }
 

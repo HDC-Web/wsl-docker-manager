@@ -14,7 +14,9 @@ import {
   DeleteOutlined,
   DatabaseOutlined,
   DesktopOutlined,
+  FileTextOutlined,
   HistoryOutlined,
+  CodeOutlined,
   QuestionCircleOutlined,
   ReloadOutlined,
   SafetyCertificateOutlined,
@@ -35,7 +37,8 @@ import BuildProjectsPage from './pages/BuildProjects'
 import CleanupPage from './pages/Cleanup'
 import TasksPage from './pages/Tasks'
 import WslPage from './pages/WslPage'
-import FleetPage from './pages/Fleet'
+import WslFiles from './pages/WslFiles'
+import WslTerminal from './pages/WslTerminal'
 import HistoryPage from './pages/History'
 import SettingsPage from './pages/Settings'
 import AiAssistant from './pages/AiAssistant'
@@ -59,7 +62,8 @@ type PageKey =
   | 'cleanup'
   | 'tasks'
   | 'wsl'
-  | 'fleet'
+  | 'wslFiles'
+  | 'wslTerminal'
   | 'history'
   | 'settings'
   | 'manual'
@@ -104,8 +108,9 @@ const navGroups: NavGroupDef[] = [
     key: 'grp-environment',
     labelKey: 'nav.group.environment',
     children: [
-      { key: 'fleet', icon: <ClusterOutlined />, labelKey: 'nav.fleet' },
-      { key: 'wsl', icon: <DesktopOutlined />, labelKey: 'nav.wsl' }
+      { key: 'wsl', icon: <DesktopOutlined />, labelKey: 'nav.wsl' },
+      { key: 'wslFiles', icon: <FileTextOutlined />, labelKey: 'nav.wslFiles' },
+      { key: 'wslTerminal', icon: <CodeOutlined />, labelKey: 'nav.wslTerminal' }
     ]
   },
   {
@@ -332,8 +337,10 @@ export default function App(): React.JSX.Element {
         return <TasksPage />
       case 'wsl':
         return <WslPage />
-      case 'fleet':
-        return <FleetPage />
+      case 'wslFiles':
+        return <WslFiles />
+      case 'wslTerminal':
+        return <WslTerminal />
       case 'history':
         return <HistoryPage />
       case 'manual':

@@ -34,7 +34,6 @@ import type {
   DockerVolume,
   DiskUsageItem,
   DockerConnection,
-  FleetResource,
   ImageDeleteTarget,
   RemoveImagesResult,
   BuildProject,
@@ -483,30 +482,6 @@ function contextToConnection(context: DockerContext): DockerConnection {
   }
 }
 
-/** 聚合查询：对每个上下文单独调用，失败也返回带错误标记的行，避免一个环境拖垮整页 */
-async function fleetQuery<T>(
-  contextIds: string[],
-  query: (connection: DockerConnection) => Promise<T[]>
-): Promise<FleetResource<T>[]> {
-  const all = store.listContexts()
-  const selected = contextIds.length > 0
-    ? all.filter((item) => contextIds.includes(item.id))
-    : all.filter((item) => item.fleetEnabled)
-  return Promise.all(selected.map(async (context) => {
-    try {
-      const items = await query(contextToConnection(context))
-      return items.map((item) => ({ contextId: context.id, contextName: context.name, item }))
-    } catch (error) {
-      return [{
-        contextId: context.id,
-        contextName: context.name,
-        item: undefined as unknown as T,
-        error: error instanceof Error ? error.message : String(error)
-      }]
-    }
-  })).then((groups) => groups.flat())
-}
-
 export const service = {
   async testConnection(): Promise<{ version: string; endpoint: string }> {
     const result = await runDocker(['version', '--format', '{{.Server.Version}}'], { timeout: 60000 })
@@ -526,50 +501,6 @@ export const service = {
       timeout: 60000,
       connection: contextToConnection(context)
     }))
-  },
-
-  /** 统一管理：跨上下文聚合容器 */
-  async listFleetContainers(contextIds: string[]): Promise<FleetResource<DockerContainer>[]> {
-    return fleetQuery(contextIds, async (connection) => {
-      interface Raw {
-        ID?: string; Names?: string; Image?: string; Status?: string; Ports?: string
-        CreatedAt?: string; Size?: string; Command?: string
-      }
-      const rows = await runDockerJson<Raw>(['ps', '-a'], { retries: 1, connection })
-      return rows.map((row) => {
-        const status = row.Status ?? ''
-        return {
-          id: String(row.ID ?? '').slice(0, 12),
-          name: String(row.Names ?? '').replace(/^\//, '').split(',')[0],
-          image: row.Image ?? '',
-          status,
-          state: containerState(status),
-          ports: row.Ports || '-',
-          createdAt: row.CreatedAt ?? '',
-          size: row.Size || '-',
-          command: row.Command || ''
-        }
-      })
-    })
-  },
-
-  /** 统一管理：跨上下文聚合镜像 */
-  async listFleetImages(contextIds: string[]): Promise<FleetResource<DockerImage>[]> {
-    return fleetQuery(contextIds, async (connection) => {
-      interface Raw {
-        ID?: string; Repository?: string; Tag?: string; CreatedAt?: string; Size?: string; Containers?: number | string
-      }
-      const rows = await runDockerJson<Raw>(['images'], { retries: 1, connection })
-      return rows.map((row) => ({
-        id: String(row.ID ?? '').replace(/^sha256:/, '').slice(0, 12),
-        repository: row.Repository || '<none>',
-        tag: row.Tag || '<none>',
-        createdAt: row.CreatedAt ?? '',
-        size: row.Size || '0B',
-        sizeBytes: parseBytes(row.Size),
-        containers: parseCount(row.Containers)
-      }))
-    })
   },
 
   async listImages(): Promise<DockerImage[]> {
@@ -1335,11 +1266,6 @@ export const service = {
       .filter((item) => item.name.length > 0)
   },
 
-  /** 统一管理：列出宿主机全部 WSL 发行版（多发行版视图） */
-  async listFleetWsl(): Promise<WslDistro[]> {
-    return this.listWsl()
-  },
-
   async setWslState(name: string, start: boolean): Promise<void> {
     const args = start ? ['-d', name, '-e', 'true'] : ['--terminate', name]
     const result = await runCommand('wsl.exe', args, { timeout: 60000 })
@@ -1693,7 +1619,7 @@ export const service = {
     fs.writeFileSync(target, content, 'utf8')
   },
 
-  /** 企业部署：读取内置离线资源目录（trivy Linux 二进制与说明） */
+  /** 读取内置离线资源目录（trivy Linux 二进制与说明） */
   getOfflineAssets(): { path: string; trivy: boolean; readme: boolean } {
     const base = path.join(process.resourcesPath, 'offline')
     return {

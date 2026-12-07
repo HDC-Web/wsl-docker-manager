@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { app, dialog, ipcMain } from 'electron'
+import { app, clipboard, dialog, ipcMain } from 'electron'
 import {
   applyAutoLaunch,
   applySettingsFromRenderer,
@@ -11,6 +11,16 @@ import {
 import { service } from './service'
 import { store } from './store'
 import type { OperationRecord, Result } from '../shared/types'
+import {
+  chooseLocalPath,
+  createWslDirectory,
+  deleteWslFiles,
+  downloadWslFiles,
+  getWslHome,
+  listWslFiles,
+  uploadWslFiles
+} from './wslFiles'
+import { startWslPty, writeWslPty, resizeWslPty, stopWslPty, stopAllWslPty } from './wslPty'
 import { aiChat, fetchAiModels, getAiToolPolicy, stopAiChat, stopAiTool, testAiConfig } from './ai'
 import { runTaskNow } from './tasks'
 import { checkForUpdate } from './update'
@@ -376,33 +386,41 @@ export function registerIpc(): void {
   register('quitApp', () => quitApp(), { action: '退出应用' })
 
   register('testContext', (id) => service.testContext(String(id)))
-  register('listFleetContainers', (ids) => service.listFleetContainers(Array.isArray(ids) ? (ids as unknown[]).map(String) : []))
-  register('listFleetImages', (ids) => service.listFleetImages(Array.isArray(ids) ? (ids as unknown[]).map(String) : []))
-  register('listFleetWsl', () => service.listFleetWsl())
 
-  register('exportConfig', () => store.exportConfig())
-  register('importConfig', (content) => store.importConfig(String(content)), { action: '导入配置' })
-  register('saveConfigFile', async (defaultName) => {
-    const result = await dialog.showSaveDialog({
-      title: '导出配置文件',
-      defaultPath: String(defaultName || 'wsl-docker-manager-config.json'),
-      filters: [{ name: 'JSON 配置', extensions: ['json'] }]
-    })
-    if (result.canceled || !result.filePath) throw new Error('未选择保存位置')
-    const fs = await import('node:fs')
-    fs.writeFileSync(result.filePath, store.exportConfig(), 'utf8')
-    return result.filePath
+  register('listWslFiles', (distro, dir) => listWslFiles(String(distro ?? ''), String(dir ?? '')))
+  register('getWslHome', (distro) => getWslHome(String(distro ?? '')))
+  register('chooseLocalPath', (mode) => chooseLocalPath(mode === 'directory' ? 'directory' : 'files'))
+  const asStringArray = (value: unknown): string[] =>
+    Array.isArray(value) ? (value as unknown[]).map(String) : []
+  register('uploadWslFiles', (distro, sources, destDir) =>
+    uploadWslFiles(String(distro ?? ''), asStringArray(sources), String(destDir ?? '')), {
+    action: '上传文件到 WSL',
+    target: (args) => asStringArray(args[1])[0] ?? '-'
   })
-  register('chooseConfigFile', async () => {
-    const result = await dialog.showOpenDialog({
-      title: '选择配置文件',
-      properties: ['openFile'],
-      filters: [{ name: 'JSON 配置', extensions: ['json'] }]
-    })
-    if (result.canceled || result.filePaths.length === 0) throw new Error('未选择文件')
-    const fs = await import('node:fs')
-    return fs.readFileSync(result.filePaths[0], 'utf8')
+  register('downloadWslFiles', (distro, sources, destDir) =>
+    downloadWslFiles(String(distro ?? ''), asStringArray(sources), String(destDir ?? '')), {
+    action: '从 WSL 下载文件',
+    target: (args) => asStringArray(args[1])[0] ?? '-'
   })
+  register('deleteWslFiles', (distro, paths) =>
+    deleteWslFiles(String(distro ?? ''), asStringArray(paths)), {
+    action: '删除 WSL 文件',
+    target: (args) => asStringArray(args[1]).join(', ') || '-'
+  })
+  register('createWslDirectory', (distro, parent, name) =>
+    createWslDirectory(String(distro ?? ''), String(parent ?? ''), String(name ?? '')), {
+    action: '创建 WSL 目录',
+    target: (args) => String(args[2] ?? '-')
+  })
+  register('startWslShell', (jobId, distro, cols, rows) =>
+    startWslPty(String(jobId), String(distro ?? ''), Number(cols) || 100, Number(rows) || 30))
+  register('wslShellWrite', (jobId, data) => writeWslPty(String(jobId), String(data)))
+  register('wslShellResize', (jobId, cols, rows) =>
+    resizeWslPty(String(jobId), Number(cols) || 100, Number(rows) || 30))
+  register('stopWslShell', (jobId) => stopWslPty(String(jobId)))
+  register('clipboardWriteText', (text) => clipboard.writeText(String(text ?? '')))
+  register('clipboardReadText', () => clipboard.readText())
+
   register('getOfflineAssets', () => service.getOfflineAssets())
   register('getUpdateConfig', () => store.getUpdateConfig())
   register('saveUpdateConfig', (config) => store.setUpdateConfig(config as never))
