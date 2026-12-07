@@ -1,5 +1,7 @@
 /** 主进程与渲染进程共享的类型定义 */
 
+import type { WslFileEntry } from './wslFiles'
+
 export type DockerMode = 'wsl' | 'tcp' | 'ssh'
 /** 主题：浅色 / 深色 / 跟随系统 */
 export type ThemeMode = 'light' | 'dark' | 'system'
@@ -23,8 +25,6 @@ export interface DockerContext {
   sshUser: string
   /** SSH 私钥路径（Windows 路径或 WSL 路径；留空则使用默认 ~/.ssh/id_*） */
   privateKeyPath: string
-  /** 是否纳入「统一管理」聚合视图 */
-  fleetEnabled: boolean
 }
 
 /** 连接参数：上下文与顶层设置共用，供 exec 层构造命令 */
@@ -37,14 +37,6 @@ export interface DockerConnection {
   sshPort: number
   sshUser: string
   privateKeyPath: string
-}
-
-/** 聚合视图中的资源行：带来源上下文标记 */
-export interface FleetResource<T> {
-  contextId: string
-  contextName: string
-  item: T
-  error?: string
 }
 
 /** 定时任务：按间隔重复执行清理/扫描/通知等动作 */
@@ -419,7 +411,7 @@ export interface ContainerCreateOptions {
 }
 
 export interface AppEvent {
-  type: 'progress' | 'log' | 'exec' | 'execExit' | 'notice' | 'ai' | 'aiTool' | 'aiUsage' | 'dockerEvent' | 'updateAvailable'
+  type: 'progress' | 'log' | 'exec' | 'execExit' | 'notice' | 'ai' | 'aiTool' | 'aiUsage' | 'dockerEvent' | 'updateAvailable' | 'pty'
   jobId: string
   data: string
   done?: boolean
@@ -727,17 +719,24 @@ export interface Api {
   activateContext(id: string): Promise<Result<AppSettings>>
   /** 测试指定上下文（不切换当前连接），返回版本信息 */
   testContext(id: string): Promise<Result<string>>
-  /** 统一管理：跨多个上下文聚合资源 */
-  listFleetContainers(contextIds: string[]): Promise<Result<FleetResource<DockerContainer>[]>>
-  listFleetImages(contextIds: string[]): Promise<Result<FleetResource<DockerImage>[]>>
-  listFleetWsl(): Promise<Result<WslDistro[]>>
-
-  /** 企业部署：配置导入导出与离线资源 */
-  exportConfig(): Promise<Result<string>>
-  saveConfigFile(defaultName: string): Promise<Result<string>>
-  importConfig(content: string): Promise<Result>
-  chooseConfigFile(): Promise<Result<string>>
   getOfflineAssets(): Promise<Result<{ path: string; trivy: boolean; readme: boolean }>>
+
+  /** WSL 文件管理 */
+  listWslFiles(distro: string, dir: string): Promise<Result<WslFileEntry[]>>
+  getWslHome(distro: string): Promise<Result<string>>
+  uploadWslFiles(distro: string, sources: string[], destDir: string): Promise<Result<string[]>>
+  downloadWslFiles(distro: string, sources: string[], destDir: string): Promise<Result<string[]>>
+  deleteWslFiles(distro: string, paths: string[]): Promise<Result<number>>
+  createWslDirectory(distro: string, parent: string, name: string): Promise<Result<string>>
+  chooseLocalPath(mode: 'files' | 'directory'): Promise<Result<string[]>>
+  /** WSL 终端（真实 PTY） */
+  startWslShell(jobId: string, distro: string, cols: number, rows: number): Promise<Result>
+  wslShellWrite(jobId: string, data: string): Promise<Result>
+  wslShellResize(jobId: string, cols: number, rows: number): Promise<Result>
+  stopWslShell(jobId: string): Promise<Result>
+  /** 终端剪贴板（走主进程，避免浏览器 clipboard-read 权限限制） */
+  clipboardWriteText(text: string): Promise<Result>
+  clipboardReadText(): Promise<Result<string>>
 
   /** 备份与恢复 */
   createBackup(sections: BackupSection[], includeSecrets: boolean): Promise<Result<BackupInfo>>

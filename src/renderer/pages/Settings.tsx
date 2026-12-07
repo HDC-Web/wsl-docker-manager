@@ -25,7 +25,6 @@ import {
   DeleteOutlined,
   DesktopOutlined,
   DownloadOutlined,
-  ImportOutlined,
   PlusOutlined,
   ReloadOutlined,
   RobotOutlined,
@@ -117,7 +116,6 @@ export default function SettingsPage({ onConnectionChanged, onThemeChanged }: Se
   const [systemPrompt, setSystemPrompt] = useState('')
   const [fetchingId, setFetchingId] = useState('')
   const [testingId, setTestingId] = useState('')
-  const [offlineAssets, setOfflineAssets] = useState<{ path: string; trivy: boolean; readme: boolean } | null>(null)
   const [backupSections, setBackupSections] = useState<BackupSection[]>(
     BACKUP_SECTIONS.filter((item) => item.key !== 'history').map((item) => item.key)
   )
@@ -139,7 +137,6 @@ export default function SettingsPage({ onConnectionChanged, onThemeChanged }: Se
   }, [])
 
   useEffect(() => {
-    void unwrap(window.api.getOfflineAssets()).then(setOfflineAssets).catch(() => undefined)
     void loadBackups()
     void unwrap(window.api.getAutoBackupConfig()).then(setAutoBackup).catch(() => undefined)
     void unwrap(window.api.getUpdateConfig()).then((config) => {
@@ -237,29 +234,6 @@ export default function SettingsPage({ onConnectionChanged, onThemeChanged }: Se
       message.error(errorMessage(error))
     } finally {
       setSaving(false)
-    }
-  }
-
-  const exportConfig = async (): Promise<void> => {
-    try {
-      const defaultName = `wsl-docker-manager-config-${new Date().toISOString().slice(0, 10)}.json`
-      const saved = await unwrap(window.api.saveConfigFile(defaultName))
-      message.success(saved ? `配置已导出到 ${saved}` : '配置已导出')
-    } catch (error) {
-      if (!/未选择|取消/.test(errorMessage(error))) message.error(errorMessage(error))
-    }
-  }
-
-  const importConfig = async (): Promise<void> => {
-    try {
-      const content = await unwrap(window.api.chooseConfigFile())
-      await unwrap(window.api.importConfig(content))
-      message.success('配置已导入，建议重启应用以完全生效')
-      await loadSettings()
-      await loadAiConfig()
-      onConnectionChanged()
-    } catch (error) {
-      message.error(errorMessage(error))
     }
   }
 
@@ -642,43 +616,6 @@ export default function SettingsPage({ onConnectionChanged, onThemeChanged }: Se
       label: <span><ApiOutlined /> 连接上下文</span>,
       forceRender: true,
       children: <ContextsTab onActivated={onConnectionChanged} />
-    },
-    {
-      key: 'enterprise',
-      label: <span><ImportOutlined /> 企业部署</span>,
-      forceRender: true,
-      children: (
-        <Space direction="vertical" size={16} style={{ width: '100%' }}>
-          <Card size="small" title="配置导入 / 导出">
-            <Alert type="info" showIcon style={{ marginBottom: 12 }}
-              message={tr('批量部署配置')}
-              description={tr('导出包含连接、上下文、定时任务、AI 配置等全部设置；导入后可在一台机器上完成配置，再批量分发到其他机器。导出文件包含明文 API Key，请妥善保管。')}
-            />
-            <Space wrap>
-              <Button icon={<DownloadOutlined />} onClick={() => void exportConfig()}>{tr('导出配置')}</Button>
-              <Button icon={<ImportOutlined />} onClick={() => void importConfig()}>{tr('导入配置')}</Button>
-            </Space>
-          </Card>
-          <Card size="small" title={tr('静默安装')}>
-            <Paragraph style={{ marginBottom: 6 }}>{tr('企业批量部署可在命令行执行安装包，跳过所有交互页面：')}</Paragraph>
-            <Paragraph style={{ marginBottom: 6 }}><Text code>WSL-Docker-Manager-Setup.exe /S</Text></Paragraph>
-            <Paragraph style={{ marginBottom: 6 }}>{tr('如需预置配置，使用 /CONFIG 指向导出的 JSON 文件，安装后首次启动会自动导入：')}</Paragraph>
-            <Paragraph><Text code>WSL-Docker-Manager-Setup.exe /S /CONFIG=&quot;C:\\deploy\\config.json&quot;</Text></Paragraph>
-          </Card>
-          <Card size="small" title={tr('离线资源')}>
-            {offlineAssets ? (
-              <Space direction="vertical" size={4}>
-                <Text type="secondary">{offlineAssets.path}</Text>
-                <Tag color={offlineAssets.trivy ? 'success' : 'default'}>{offlineAssets.trivy ? tr('内置 Trivy 二进制') : tr('未检测到内置 Trivy')}</Tag>
-                <Tag color={offlineAssets.readme ? 'success' : 'default'}>{offlineAssets.readme ? tr('离线部署说明') : tr('缺少说明文件')}</Tag>
-                <Paragraph style={{ margin: '6px 0 0' }}>
-                  {tr('若内网无法下载 Trivy，可将离线包内的 trivy 复制到 WSL 的 ~/.local/bin/trivy，然后在漏洞扫描设置中填写该路径。')}
-                </Paragraph>
-              </Space>
-            ) : <Text type="secondary">{tr('未检测到离线资源目录')}</Text>}
-          </Card>
-        </Space>
-      )
     },
     {
       key: 'backup',

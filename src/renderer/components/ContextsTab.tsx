@@ -39,7 +39,7 @@ export default function ContextsTab({ onActivated }: { onActivated?: () => void 
     setEditing(context ?? null)
     form.setFieldsValue(context ?? {
       id: '', name: '', mode: 'wsl' as DockerMode, distro: 'Ubuntu-24.04', tcpHost: '127.0.0.1', tcpPort: 2375,
-      sshHost: '', sshPort: 22, sshUser: 'root', privateKeyPath: '', fleetEnabled: true
+      sshHost: '', sshPort: 22, sshUser: 'root', privateKeyPath: ''
     })
     setModalOpen(true)
   }
@@ -57,8 +57,7 @@ export default function ContextsTab({ onActivated }: { onActivated?: () => void 
         sshHost: values.sshHost?.trim() ?? '',
         sshPort: Number(values.sshPort) || 22,
         sshUser: values.sshUser?.trim() || 'root',
-        privateKeyPath: values.privateKeyPath?.trim() ?? '',
-        fleetEnabled: values.fleetEnabled !== false
+        privateKeyPath: values.privateKeyPath?.trim() ?? ''
       }
       await unwrap(window.api.saveContext(context))
       message.success('上下文已保存')
@@ -144,8 +143,8 @@ export default function ContextsTab({ onActivated }: { onActivated?: () => void 
       <Alert
         type="info"
         showIcon
-        message={tr('多环境统一管理')}
-        description={tr('可为不同 WSL 发行版、TCP 引擎或 SSH 主机分别建立上下文，一键切换或测试连接。勾选「纳入统一管理视图」后，可在「统一管理」页面聚合查看多个环境的容器与镜像。')}
+        message={tr('多环境连接管理')}
+        description={tr('可为不同 WSL 发行版、TCP 引擎或 SSH 主机分别建立上下文，一键切换或测试连接。')}
         style={{ marginBottom: 16 }}
       />
       {contexts.length === 0 ? (
@@ -217,9 +216,6 @@ export default function ContextsTab({ onActivated }: { onActivated?: () => void 
               <Input placeholder="Ubuntu-24.04" />
             </Form.Item>
           )}
-          <Form.Item name="fleetEnabled" label={tr('纳入统一管理视图')} valuePropName="checked" extra={tr('开启后可在「统一管理」页面聚合查看该环境的容器与镜像')}>
-            <Switch />
-          </Form.Item>
         </Form>
       </Modal>
     </Card>

@@ -12,6 +12,8 @@ import {
   DatabaseOutlined,
   DeleteOutlined,
   DesktopOutlined,
+  FileTextOutlined,
+  CodeOutlined,
   HistoryOutlined,
   QuestionCircleOutlined,
   ReloadOutlined,
@@ -29,7 +31,7 @@ const { Text } = Typography
 
 export type PalettePageKey =
   | 'dashboard' | 'images' | 'scan' | 'containers' | 'networks' | 'volumes'
-  | 'compose' | 'builds' | 'cleanup' | 'tasks' | 'wsl' | 'fleet' | 'history' | 'settings' | 'manual' | 'ai'
+  | 'compose' | 'builds' | 'cleanup' | 'tasks' | 'wsl' | 'wslFiles' | 'wslTerminal' | 'history' | 'settings' | 'manual' | 'ai'
 
 interface PaletteProps {
   open: boolean
@@ -62,7 +64,8 @@ const navigation: Array<{ key: PalettePageKey; labelKey: string; icon: React.Rea
   { key: 'cleanup', labelKey: 'nav.cleanup', icon: <DeleteOutlined />, keywords: 'clean prune 清理' },
   { key: 'tasks', labelKey: 'nav.tasks', icon: <ClockCircleOutlined />, keywords: 'cron schedule 定时' },
   { key: 'wsl', labelKey: 'nav.wsl', icon: <DesktopOutlined />, keywords: 'distro config vhd 子系统' },
-  { key: 'fleet', labelKey: 'nav.fleet', icon: <ClusterOutlined />, keywords: 'multi context ssh remote 统一管理 多环境 远程' },
+  { key: 'wslFiles', labelKey: 'nav.wslFiles', icon: <FileTextOutlined />, keywords: 'file upload download 文件 上传 下载 目录' },
+  { key: 'wslTerminal', labelKey: 'nav.wslTerminal', icon: <CodeOutlined />, keywords: 'shell command terminal 命令 终端 提示符' },
   { key: 'history', labelKey: 'nav.history', icon: <HistoryOutlined />, keywords: 'log 操作 历史' },
   { key: 'settings', labelKey: 'nav.settings', icon: <SettingOutlined />, keywords: 'config preference 设置' },
   { key: 'manual', labelKey: 'nav.manual', icon: <QuestionCircleOutlined />, keywords: 'help docs 手册 帮助' }

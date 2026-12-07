@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { registerIpc } from './ipc'
 import { runDocker, stopAllJobs } from './exec'
+import { stopAllWslPty } from './wslPty'
 import { service } from './service'
 import { store } from './store'
 import type { AppSettings } from '../shared/types'
@@ -461,6 +462,7 @@ export function initializeDesktop(): void {
   app.on('before-quit', () => {
     quitting = true
     stopAllJobs()
+    stopAllWslPty()
     stopWslSession()
     if (keepAliveTimer) {
       clearInterval(keepAliveTimer)
