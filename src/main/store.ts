@@ -43,7 +43,8 @@ const defaults: AppSettings = {
   closeToTray: true,
   startMinimized: false,
   language: 'system',
-  activeContextId: ''
+  activeContextId: '',
+  voiceHotkey: 'Control+Shift+Space'
 }
 
 /** 预置服务商模板；用户可添加多个实例（例如两个不同账号的 DeepSeek） */
