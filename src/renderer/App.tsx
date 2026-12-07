@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { App as AntApp, Button, ConfigProvider, Layout, Menu, Space, Spin, Tag, Tooltip, Typography, theme as antdTheme } from 'antd'
+import { useEffect, useState } from 'react'
+import { App as AntApp, Button, ConfigProvider, Layout, Menu, Space, Spin, Tabs, Tag, Tooltip, Typography, theme as antdTheme } from 'antd'
 import zhCN from 'antd/locale/zh_CN'
 import enUS from 'antd/locale/en_US'
 import {
@@ -143,6 +143,8 @@ export default function App(): React.JSX.Element {
     }))
   }))
   const [page, setPage] = useState<PageKey>('dashboard')
+  // 已打开的标签；切换标签只改变 activeKey，页面组件保持挂载以保留运行状态
+  const [openTabs, setOpenTabs] = useState<PageKey[]>(['dashboard'])
   // null = 正在读取门禁状态；false = 未完成 GitHub Star 校验
   const [gateReady, setGateReady] = useState<boolean | null>(null)
   const [version, setVersion] = useState<string>(t('app.detecting'))
@@ -151,7 +153,21 @@ export default function App(): React.JSX.Element {
   const [systemDark, setSystemDark] = useState(false)
   const currentLabel = navItems.find((item) => item.key === page)?.labelKey
   const [paletteOpen, setPaletteOpen] = useState(false)
-  const contentRef = useRef<HTMLDivElement>(null)
+
+  /** 打开页面：已存在则激活，否则新增标签 */
+  const openPage = (key: PageKey): void => {
+    setOpenTabs((prev) => (prev.includes(key) ? prev : [...prev, key]))
+    setPage(key)
+  }
+
+  /** 关闭标签：始终保留至少一个；关闭当前标签后激活相邻标签 */
+  const closeTab = (key: PageKey): void => {
+    const idx = openTabs.indexOf(key)
+    if (idx < 0 || openTabs.length <= 1) return
+    const next = openTabs.filter((item) => item !== key)
+    setOpenTabs(next)
+    if (key === page) setPage(next[Math.min(idx, next.length - 1)])
+  }
 
   // 主题"跟随系统"：监听系统配色变化，解析出实际使用的浅色/深色
   const resolvedTheme: 'light' | 'dark' =
@@ -309,14 +325,10 @@ export default function App(): React.JSX.Element {
       .catch(() => undefined)
   }
 
-  useEffect(() => {
-    contentRef.current?.scrollTo({ top: 0 })
-  }, [page])
-
-  const renderPage = (): React.ReactNode => {
-    switch (page) {
+  const renderPage = (target: PageKey): React.ReactNode => {
+    switch (target) {
       case 'dashboard':
-        return <Dashboard onNavigate={(key) => setPage(key as PageKey)} />
+        return <Dashboard onNavigate={(key) => openPage(key as PageKey)} />
       case 'images':
         return <ImagesPage />
       case 'scan':
@@ -346,7 +358,7 @@ export default function App(): React.JSX.Element {
       case 'manual':
         return <ManualPage />
       case 'ai':
-        return <AiAssistant currentPage={page} onNavigateSettings={() => setPage('settings')} />
+        return <AiAssistant currentPage={target} onNavigateSettings={() => openPage('settings')} />
       case 'settings':
         return (
           <SettingsPage
@@ -408,7 +420,7 @@ export default function App(): React.JSX.Element {
           mode="inline"
           selectedKeys={[page]}
           items={menuItems}
-          onClick={({ key }) => setPage(key as PageKey)}
+          onClick={({ key }) => openPage(key as PageKey)}
           style={{ background: 'transparent', borderInlineEnd: 'none', marginTop: 8 }}
         />
       </Sider>
@@ -436,14 +448,40 @@ export default function App(): React.JSX.Element {
             </Tooltip>
           </Space>
         </Header>
-        <Content ref={contentRef} style={{ overflowY: 'auto', height: 'calc(100vh - 64px)' }}>{renderPage()}</Content>
+        <Content className="app-content">
+          <Tabs
+            className="app-tabs"
+            type="editable-card"
+            hideAdd
+            size="small"
+            activeKey={page}
+            onChange={(key) => setPage(key as PageKey)}
+            onEdit={(targetKey, action) => {
+              if (action === 'remove' && typeof targetKey === 'string') closeTab(targetKey as PageKey)
+            }}
+            items={openTabs.map((key) => {
+              const def = navItems.find((item) => item.key === key)
+              return {
+                key,
+                label: (
+                  <span className="app-tab-label">
+                    {def?.icon}
+                    <span>{t(def?.labelKey ?? key)}</span>
+                  </span>
+                ),
+                closable: openTabs.length > 1,
+                children: <div className="app-tab-pane">{renderPage(key)}</div>
+              }
+            })}
+          />
+        </Content>
         </Layout>
       </Layout>
-      <FloatingAi currentPage={page} onNavigateSettings={() => setPage('settings')} />
+      <FloatingAi currentPage={page} onNavigateSettings={() => openPage('settings')} />
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
-        onNavigate={(key) => setPage(key as PageKey)}
+        onNavigate={(key) => openPage(key as PageKey)}
         onThemeChange={applyTheme}
         onCheckConnection={() => void checkConnection()}
         onRefresh={() => window.dispatchEvent(new CustomEvent('docker-refresh', { detail: ['containers', 'images', 'networks', 'volumes', 'compose', 'stats'] }))}
