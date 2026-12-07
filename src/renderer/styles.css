@@ -33,7 +33,7 @@ body {
 
 /* 主列表页面：页面本身不滚动，由表格内容区承担滚动 */
 .page-fill {
-  height: calc(100vh - 64px);
+  height: 100%;
   padding-bottom: 16px;
   display: flex;
   flex-direction: column;
@@ -181,7 +181,7 @@ body {
 
 /* AI 助手布局 */
 .ai-page {
-  height: calc(100vh - 64px);
+  height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1255,4 +1255,52 @@ html[data-theme='dark'] .log-highlight {
 .wsl-terminal-menu button:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+/* 顶部多标签栏：标签只隐藏不卸载，页面运行状态（PTY 会话、滚动位置、表单）保持不变 */
+.app-content {
+  height: calc(100vh - 64px);
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--app-layout-bg);
+}
+
+.app-tabs {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-tabs > .ant-tabs-nav {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0 12px;
+  background: var(--app-surface);
+  border-bottom: 1px solid var(--app-border);
+}
+
+.app-tabs > .ant-tabs-content-holder {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app-tabs .ant-tabs-content,
+.app-tabs .ant-tabs-tabpane {
+  height: 100%;
+}
+
+.app-tab-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.app-tab-pane {
+  height: 100%;
+  overflow: auto;
 }
